@@ -95,6 +95,12 @@ if(MSVC AND CMAKE_CROSSCOMPILING AND CMAKE_HOST_UNIX)
     set(ASV_WINX ON)
 endif()
 
+# ASI osx: clang cross build of OpenSSL for Darwin arm64, hosted on Linux.
+set(ASV_OSX OFF)
+if(CMAKE_SYSTEM_NAME STREQUAL "Darwin" AND CMAKE_CROSSCOMPILING)
+    set(ASV_OSX ON)
+endif()
+
 # ASI winx: apply the clang-cl/unix-Makefile patch to the source once. A reverse
 # dry run that succeeds means the patch is already in the tree.
 if(ASV_WINX)
@@ -351,6 +357,18 @@ else()
 endif()
 
 list(APPEND OPENSSL_CONFIGURE_OPTIONS --config=${OPENSSL_ASV_CONFIG})
+
+if(ASV_OSX)
+    # Tell OpenSSL's Configure to use the Darwin cross compiler; without
+    # this, it picks up the host cc and fails on -arch.
+    list(APPEND OPENSSL_CONFIGURE_OPTIONS
+        CC=${CMAKE_C_COMPILER}
+        CFLAGS=--target=arm64-apple-darwin\ -isysroot\ ${CMAKE_OSX_SYSROOT}
+        LDFLAGS=--target=arm64-apple-darwin\ -isysroot\ ${CMAKE_OSX_SYSROOT}\ -fuse-ld=lld
+        AR=${CMAKE_AR}
+        RANLIB=${CMAKE_RANLIB}
+    )
+endif()
 
 list(SORT OPENSSL_CONFIGURE_OPTIONS)
 list(REMOVE_DUPLICATES OPENSSL_CONFIGURE_OPTIONS)
